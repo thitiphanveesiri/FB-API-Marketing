@@ -90,7 +90,7 @@ export default function InboxPage() {
         <button onClick={() => setLive((v) => !v)} aria-pressed={live} title="Re-read the sheet every 30 seconds while this tab is open" className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium", live ? "border-brand-2 bg-brand-faint text-brand" : "border-line text-muted")}><span className={cn("h-1.5 w-1.5 rounded-full", live ? "animate-pulse bg-brand" : "bg-gray-300")} />{live ? "Live · refreshes every 30 s" : "Live off"}</button>
         <span className="text-xs text-muted">ข้อความ Facebook, Instagram, LINE และ WhatsApp ใหม่เข้าผ่าน Webhook; ตอบจาก Inbox ได้จริง และบันทึกชื่อผู้ตอบเพื่อคำนวณ SLA (WhatsApp ต้องตอบภายใน 24 ชั่วโมง)</span>
       </div>
-      <div className="grid h-[calc(100vh-170px)] min-h-[560px] overflow-hidden rounded-2xl border border-line bg-surface shadow-card lg:grid-cols-[320px_minmax(0,1fr)_300px]">
+      <div className="grid h-[calc(100vh-170px)] min-h-[560px] overflow-hidden rounded-2xl border border-line bg-surface shadow-card grid-cols-[minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)_300px]">
         {/* LEFT */}
         <div className={cn("flex min-h-0 flex-col border-r border-line", mobileView === "chat" && "hidden lg:flex")}>
           <div className="space-y-2 border-b border-line p-3">

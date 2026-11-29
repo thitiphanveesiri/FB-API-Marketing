@@ -104,7 +104,20 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const dueFollow = myLeads.filter((l) => l.followUpDate && l.followUpDate <= ANCHOR).slice(0, 5);
 
   if (source === "loading") {
-    return <div className="flex min-h-screen items-center justify-center bg-bg text-sm text-muted" role="status"><span className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-brand-soft border-t-brand" />Loading data…</div>;
+    // Skeleton of the real layout, so the first paint already looks like the app while the data request is in flight.
+    return (
+      <div className="flex min-h-screen bg-bg" role="status" aria-busy="true" aria-label="Loading data">
+        <aside className="hidden w-60 shrink-0 space-y-3 border-r border-line bg-surface p-4 lg:block">
+          <div className="h-9 w-32 animate-pulse rounded-lg bg-line" />
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="h-9 animate-pulse rounded-xl bg-line/70" />)}
+        </aside>
+        <main className="flex-1 space-y-4 p-4 sm:p-6">
+          <div className="h-12 animate-pulse rounded-xl bg-line/70" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="h-28 animate-pulse rounded-2xl bg-line/60" />)}</div>
+          <p className="text-center text-sm text-muted">Loading data…</p>
+        </main>
+      </div>
+    );
   }
   if (source === "setup") {
     return (
@@ -222,8 +235,8 @@ export default function AppShell({ children }: { children: ReactNode }) {
               <h1 className="truncate text-base font-semibold leading-tight text-ink">{currentLabel}</h1>
             </div>
             <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-3">
-              <div className="hidden md:block">{pagePicker}</div>
-              <Badge tone="green" className="hidden 2xl:inline-flex">{dataSourceName} · {fmtShort(ANCHOR)}</Badge>
+              <div className="hidden lg:block">{pagePicker}</div>
+              <span className="hidden 2xl:block"><Badge tone="green">{dataSourceName} · {fmtShort(ANCHOR)}</Badge></span>
               <DisplayMenu />
               <div className="relative" ref={bellRef}>
                 <button onClick={() => setBell((b) => !b)} aria-label="Notifications" aria-expanded={bell} className="relative rounded-xl p-2 text-muted hover:bg-gray-50">
