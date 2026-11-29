@@ -110,6 +110,15 @@ export interface Agency {
   email: string;
   active: boolean;
 }
+export interface QuickReply {
+  id: string;
+  title: string;
+  /** Comma-separated words; a customer message containing any of them makes this reply a suggestion. */
+  keywords: string;
+  /** Reply text; {name} is replaced by the customer's name. */
+  text: string;
+  active: boolean;
+}
 export interface Campaign {
   id: string;
   name: string;

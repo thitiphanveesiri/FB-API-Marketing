@@ -22,7 +22,11 @@
 }
 
 html, body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); }
-body { -webkit-font-smoothing: antialiased; background-image: radial-gradient(900px 380px at 85% -80px, #d3f0e1 0%, transparent 70%); background-attachment: fixed; }
+body { -webkit-font-smoothing: antialiased; background-attachment: fixed;
+  background-image: radial-gradient(1000px 460px at 88% -120px, rgba(16, 185, 129, 0.22) 0%, transparent 70%),
+    radial-gradient(800px 520px at -8% 105%, rgba(8, 122, 88, 0.14) 0%, transparent 70%),
+    linear-gradient(165deg, #f7fcf9 0%, #e9f6ef 48%, #f3f8f5 100%); }
+html[data-theme="dark"] body { background-image: radial-gradient(1000px 460px at 88% -120px, rgba(16, 185, 129, 0.16) 0%, transparent 70%), linear-gradient(165deg, #0b1410 0%, #0f1a15 60%, #08100c 100%); }
 * { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
 button { cursor: pointer; }
 /* Fingers need ~44px: small icon buttons get an invisible hit area instead of a bigger look. */
@@ -56,5 +60,35 @@ html[data-size="large"] { font-size: 17.5px; }
 html[data-density="compact"] table td { padding-top: 0.3rem; padding-bottom: 0.3rem; }
 html[data-density="compact"] table th { padding-top: 0.4rem; padding-bottom: 0.4rem; }
 html[data-density="compact"] .p-5 { padding: 1rem; }
+/* ---------- Motion (luxury feel). Everything is switched off by prefers-reduced-motion below ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pop { 0% { transform: scale(.92); opacity: 0; } 60% { transform: scale(1.03); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes sheen { from { transform: translateX(-120%) skewX(-18deg); } to { transform: translateX(260%) skewX(-18deg); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes glow { 0%, 100% { box-shadow: 0 6px 18px rgba(8, 122, 88, .35), 0 0 0 0 rgba(16, 185, 129, .45); } 50% { box-shadow: 0 6px 18px rgba(8, 122, 88, .35), 0 0 0 9px rgba(16, 185, 129, 0); } }
+.page-enter > * > * { animation: rise .5s cubic-bezier(.2, .7, .2, 1) both; }
+.page-enter > * > *:nth-child(2) { animation-delay: .06s; } .page-enter > * > *:nth-child(3) { animation-delay: .12s; }
+.page-enter > * > *:nth-child(4) { animation-delay: .18s; } .page-enter > * > *:nth-child(n+5) { animation-delay: .24s; }
+/* buttons: lift on hover, press on click; primary gets a light sweep */
+.btn { transition: transform .18s cubic-bezier(.2, .7, .2, 1), box-shadow .18s, background-color .18s, border-color .18s, color .18s; position: relative; overflow: hidden; }
+.btn:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(8, 122, 88, .18); }
+.btn:not(:disabled):active { transform: translateY(0) scale(.97); box-shadow: none; }
+.btn-primary::after { content: ""; position: absolute; inset: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .35), transparent); transform: translateX(-120%) skewX(-18deg); pointer-events: none; }
+.btn-primary:not(:disabled):hover::after { animation: sheen .8s ease; }
+/* cards and tiles: a soft rise when the pointer is over them */
+.card-hover { transition: transform .22s cubic-bezier(.2, .7, .2, 1), box-shadow .22s, border-color .22s; }
+.card-hover:hover { transform: translateY(-2px); box-shadow: 0 14px 34px rgba(8, 122, 88, .14); border-color: var(--color-brand-2); }
+/* sidebar: deep green-black with the same tokens re-pointed, so every class inside stays readable (light text on dark) */
+.nav-dark { --color-ink: #eaf5ef; --color-muted: #9fbcad; --color-line: rgba(255, 255, 255, .1); --color-surface: rgba(255, 255, 255, .06);
+  --color-gray-50: rgba(255, 255, 255, .07); --color-gray-100: rgba(255, 255, 255, .1); --color-brand-faint: rgba(16, 185, 129, .16); --color-bg: #0b1f17;
+  background-image: radial-gradient(420px 260px at 0% 0%, rgba(16, 185, 129, .25), transparent 70%), linear-gradient(180deg, #0c261b 0%, #0a1c14 55%, #06130d 100%); color: var(--color-ink); }
+.nav-dark nav a { transition: background-color .18s, color .18s, transform .18s; }
+.nav-dark nav a:hover { transform: translateX(3px); }
+/* chat bot button */
+.bot-fab { animation: glow 2.8s ease-in-out infinite; transition: transform .2s cubic-bezier(.2, .7, .2, 1); }
+.bot-fab:hover { transform: translateY(-3px) scale(1.06); }
+.bot-fab:active { transform: scale(.94); }
+.bot-icon { animation: float 3s ease-in-out infinite; }
+.bot-msg { animation: pop .28s cubic-bezier(.2, .7, .2, 1) both; transform-origin: left bottom; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 html { transition: background-color .15s; }

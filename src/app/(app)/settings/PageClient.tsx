@@ -4,11 +4,11 @@ import { Check, Minus, Plus } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { roleCan } from "@/lib/queries";
 import { aggregate, fmtMoney, fmtPct, leadStats } from "@/lib/metrics";
-import { Avatar, Badge, Btn, Card, Column, DataTable, Modal, Select, TextInput, cn } from "@/components/ui";
-import { Agency, FbPage, ROLES, Role, User } from "@/lib/types";
+import { Avatar, Badge, Btn, Card, Column, DataTable, Modal, Select, TextArea, TextInput, cn } from "@/components/ui";
+import { Agency, FbPage, QuickReply, ROLES, Role, User } from "@/lib/types";
 
-type Tab = "pages" | "agencies" | "users" | "roles";
-const TABS: { id: Tab; label: string }[] = [{ id: "pages", label: "Pages" }, { id: "agencies", label: "Agencies" }, { id: "users", label: "Users" }, { id: "roles", label: "Roles & Permissions" }];
+type Tab = "pages" | "agencies" | "replies" | "users" | "roles";
+const TABS: { id: Tab; label: string }[] = [{ id: "pages", label: "Pages" }, { id: "agencies", label: "Agencies" }, { id: "replies", label: "Quick replies" }, { id: "users", label: "Users" }, { id: "roles", label: "Roles & Permissions" }];
 const emailOk = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 
@@ -25,6 +25,7 @@ export default function SettingsPage() {
       </nav>
       {tab === "pages" && <PagesTab canManage={canManage} />}
       {tab === "agencies" && <AgenciesTab canManage={canManage} />}
+      {tab === "replies" && <RepliesTab canManage={canManage} />}
       {tab === "users" && <UsersTab canManage={canManage} />}
       {tab === "roles" && <RolesTab />}
     </div>
@@ -138,6 +139,42 @@ function AgenciesTab({ canManage }: { canManage: boolean }) {
       </Modal>
       <Modal open={!!perf} onClose={() => setPerf(null)} title={`Agency performance · ${perf?.name ?? ""}`}>
         {ps && <div className="grid grid-cols-2 gap-2">{[["Campaigns", ps.campaigns], ["Spend (all time)", fmtMoney(ps.spend)], ["Valid leads", ps.ls.valid], ["Qualified rate", fmtPct(ps.ls.qualifiedRate)], ["Cost per qualified", fmtMoney(ps.cpq, 0)], ["Converted", ps.ls.converted]].map(([k, v]) => <div key={String(k)} className="rounded-lg bg-gray-50 p-3"><p className="text-xs text-muted">{k}</p><p className="text-lg font-semibold tabnum">{v}</p></div>)}</div>}
+      </Modal>
+    </Card>
+  );
+}
+
+function RepliesTab({ canManage }: { canManage: boolean }) {
+  const { data, saveQuickReply, toast } = useStore();
+  const [edit, setEdit] = useState<QuickReply | null>(null);
+  const [err, setErr] = useState<Record<string, string>>({});
+  const isNew = !!edit && !data.quickReplies.some((q) => q.id === edit.id);
+  const save = () => {
+    if (!edit) return;
+    const e: Record<string, string> = {};
+    if (!edit.title.trim()) e.title = "Enter a short title";
+    if (!edit.keywords.trim()) e.keywords = "Enter at least one keyword";
+    if (!edit.text.trim()) e.text = "Enter the reply text";
+    setErr(e); if (Object.keys(e).length) return;
+    saveQuickReply({ ...edit, title: edit.title.trim(), keywords: edit.keywords.trim(), text: edit.text.trim() }); toast(isNew ? "Quick reply added" : "Quick reply updated"); setEdit(null);
+  };
+  const cols: Column<QuickReply>[] = [
+    { key: "t", header: "Title", sort: (q) => q.title, render: (q) => <span className="font-medium">{q.title}</span> },
+    { key: "k", header: "Keywords", render: (q) => <span className="text-xs text-muted">{q.keywords}</span> },
+    { key: "r", header: "Reply", render: (q) => <span className="line-clamp-2 text-xs">{q.text}</span> },
+    { key: "s", header: "Status", render: (q) => <Badge tone={q.active ? "green" : "gray"}>{q.active ? "Active" : "Off"}</Badge> },
+    { key: "x", header: "", render: (q) => canManage && <Btn size="sm" onClick={() => { setErr({}); setEdit({ ...q }); }}>Edit</Btn> },
+  ];
+  return (
+    <Card title="Quick replies" right={canManage && <Btn variant="primary" onClick={() => { setErr({}); setEdit({ id: newId("QR"), title: "", keywords: "", text: "", active: true }); }}><Plus size={15} /> Add reply</Btn>}>
+      <p className="mb-3 text-xs text-muted">เมื่อลูกค้าพิมพ์ข้อความที่มีคีย์เวิร์ด ระบบจะแนะนำคำตอบ (สูงสุด 4 ข้อ) ใน Inbox ให้กดใส่ในช่องตอบ — ไม่ส่งอัตโนมัติ. ใส่ {"{name}"} เพื่อแทนชื่อลูกค้า</p>
+      <DataTable columns={cols} rows={data.quickReplies} rowKey={(q) => q.id} caption="Quick replies" />
+      <Modal open={!!edit} onClose={() => setEdit(null)} title={isNew ? "Add quick reply" : "Edit quick reply"} footer={<><Btn onClick={() => setEdit(null)}>Cancel</Btn><Btn variant="primary" onClick={save}>Save</Btn></>}>
+        {edit && <div className="space-y-3">
+          <TextInput label="Title *" value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} error={err.title} />
+          <TextInput label="Keywords * (คั่นด้วยจุลภาค)" placeholder="ราคา, กี่บาท, price" value={edit.keywords} onChange={(e) => setEdit({ ...edit, keywords: e.target.value })} error={err.keywords} />
+          <TextArea label="Reply text *" rows={4} value={edit.text} onChange={(e) => setEdit({ ...edit, text: e.target.value })} error={err.text} />
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[#087a58]" checked={edit.active} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> Active</label></div>}
       </Modal>
     </Card>
   );

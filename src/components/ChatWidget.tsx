@@ -1,4 +1,5 @@
 "use client";
+import { Bot, Sparkles, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { answer, HELP } from "@/lib/chatbot";
 import { ANCHOR, nowStamp } from "@/lib/dates";
@@ -34,11 +35,11 @@ export default function ChatWidget() {
     <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
       {open && (
         <div role="dialog" aria-label="ถามข้อมูล" className="flex h-[28rem] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
-          <div className="bg-brand px-4 py-2.5 text-sm font-semibold text-white">ถามข้อมูลแอดและเซลล์</div>
+          <div className="flex items-center gap-2 bg-gradient-to-r from-[#06130d] via-[#0b3a2a] to-brand px-4 py-2.5 text-sm font-semibold text-white"><span className="bot-icon flex h-7 w-7 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25"><Bot size={16} aria-hidden /></span>ผู้ช่วย AI · ถามข้อมูลแอดและเซลล์<Sparkles size={14} className="ml-auto text-emerald-300" aria-hidden /></div>
           <div className="flex-1 space-y-2 overflow-y-auto p-3 text-sm">
             {msgs.map((m, i) => (
               <div key={i} className={m.from === "me" ? "flex justify-end" : "flex"}>
-                <p className={`max-w-[88%] whitespace-pre-wrap rounded-2xl px-3 py-2 ${m.from === "me" ? "bg-brand text-white" : "bg-brand-faint text-ink"}`}>{m.text}</p>
+                <p className={`bot-msg max-w-[88%] whitespace-pre-wrap rounded-2xl px-3 py-2 ${m.from === "me" ? "bg-brand text-white" : "bg-brand-faint text-ink"}`}>{m.text}</p>
               </div>
             ))}
             <div ref={end} />
@@ -50,7 +51,7 @@ export default function ChatWidget() {
         </div>
       )}
       <button type="button" onClick={() => setOpen((o) => !o)} aria-label={open ? "ปิดแชท" : "เปิดแชทถามข้อมูล"} aria-expanded={open}
-        className="flex h-12 w-12 items-center justify-center rounded-full bg-brand text-xl text-white shadow-pop hover:bg-brand-hover">{open ? "×" : "💬"}</button>
+        className="bot-fab flex h-13 w-13 items-center justify-center rounded-full bg-gradient-to-br from-brand-2 via-brand to-[#06130d] text-white ring-2 ring-white/70" style={{ width: 52, height: 52 }}>{open ? <X size={22} aria-hidden /> : <span className="bot-icon"><Bot size={26} aria-hidden /></span>}</button>
     </div>
   );
 }

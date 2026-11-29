@@ -163,7 +163,7 @@ export function planOp(op: Op, me: User, ds: Dataset, now: string): Write[] {
     }
     case "settings.upsert": {
       if (!roleCan.manageSettings(me.role)) throw new Denied(403, "Only an Administrator can change settings");
-      const keys: Record<string, string> = { users: "user_id", pages: "page_id", agencies: "agency_id", campaigns: "campaign_id" };
+      const keys: Record<string, string> = { users: "user_id", pages: "page_id", agencies: "agency_id", quick_replies: "reply_id", campaigns: "campaign_id" };
       if (!has(keys, op.tab)) throw new Denied(400, "Tab not editable");
       const key = keys[op.tab], row = clean(op.tab, op.row), id = str(row[key], key);
       const agencyIds = new Set(ds.agencies.filter((a) => a.active).map((a) => a.id));
@@ -206,6 +206,11 @@ export function planOp(op: Op, me: User, ds: Dataset, now: string): Write[] {
           if (team.some((uid) => !repIds.has(uid))) throw new Denied(400, "sales_team must contain active Sales Representatives");
           row.sales_team = [...new Set(team)].join(",");
         }
+      } else if (op.tab === "quick_replies") {
+        const old = ds.quickReplies.find((q) => q.id === id);
+        const need = { title: old?.title, keywords: old?.keywords, text: old?.text };
+        for (const c of ["title", "keywords", "text"] as const) if (!(has(row, c) ? str(row[c], c) : need[c])) throw new Denied(400, `${c} is required`);
+        if (has(row, "active")) row.active = boolValue(row.active, "active", true);
       } else if (op.tab === "agencies") {
         const old = ds.agencies.find((a) => a.id === id);
         const name = has(row, "name") ? str(row.name, "name") : old?.name;

@@ -173,7 +173,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
             const on = current === n.key;
             return (
               <Link key={n.key} href={n.href} aria-current={on ? "page" : undefined} onClick={() => setMenu(false)}
-                className={cn("flex items-center gap-3 rounded-xl border-l-[3px] px-3 py-2.5 text-sm font-medium transition-colors", on ? "border-brand bg-brand-faint text-brand" : "border-transparent text-muted hover:bg-gray-50 hover:text-ink")}>
+                className={cn("flex items-center gap-3 rounded-xl border-l-[3px] px-3 py-2.5 text-sm font-medium transition-colors", on ? "border-brand-2 bg-brand-faint text-brand-2" : "border-transparent text-muted hover:bg-gray-50 hover:text-ink")}>
                 <Icon size={17} strokeWidth={on ? 2.2 : 1.8} />
                 <span className="flex-1">{n.label}</span>
                 {n.key === "inbox" && unread > 0 && <span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white">{unread}</span>}
@@ -198,9 +198,9 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-bg text-ink">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line bg-surface px-4 py-5 lg:flex">
+      <aside className="nav-dark fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-line px-4 py-5 lg:flex">
         <Link href={homeHref} className="mb-8 flex items-center gap-3 px-2">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-white shadow-sm"><ShieldCheck size={20} /></span>
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-brand-2 to-brand text-white shadow-[0_4px_14px_rgba(16,185,129,.4)]"><ShieldCheck size={20} /></span>
           <span className="min-w-0"><span className="block text-base font-bold leading-tight tracking-tight">BEQ</span><span className="block text-[11px] text-muted">Marketing workspace</span></span>
         </Link>
         <nav className="min-h-0 flex-1 overflow-y-auto" aria-label="Primary navigation">{renderNavigation()}</nav>
@@ -212,7 +212,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
       {menu && <button type="button" onClick={() => setMenu(false)} aria-label="Close navigation" className="fixed inset-0 z-40 bg-slate-950/35 backdrop-blur-[1px] lg:hidden" />}
       {menu && (
-        <aside className="fixed inset-y-0 left-0 z-50 flex w-[min(86vw,300px)] flex-col border-r border-line bg-surface px-4 py-5 shadow-pop lg:hidden">
+        <aside className="nav-dark fixed inset-y-0 left-0 z-50 flex w-[min(86vw,300px)] flex-col border-r border-line px-4 py-5 shadow-pop lg:hidden">
           <div className="mb-6 flex items-center justify-between">
             <Link href={homeHref} onClick={() => setMenu(false)} className="flex items-center gap-3 px-1">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand text-white"><ShieldCheck size={20} /></span>
@@ -227,7 +227,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
       )}
 
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-30 border-b border-line/80 bg-surface/95 backdrop-blur-xl">
+        <header className="sticky top-0 z-30 border-b border-line/70 bg-surface/80 backdrop-blur-xl">
           <div className="mx-auto flex h-[68px] max-w-[1600px] items-center gap-3 px-4 sm:px-6">
             <button type="button" className="rounded-xl border border-line p-2 text-muted hover:bg-gray-50 lg:hidden" onClick={() => setMenu((m) => !m)} aria-label="Toggle menu" aria-expanded={menu}>{menu ? <X size={18} /> : <Menu size={18} />}</button>
             <div className="min-w-0">

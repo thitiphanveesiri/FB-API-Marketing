@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Paperclip, Send, StickyNote, Phone, Mail, CalendarClock, ArrowLeft } from "lucide-react";
+import { Bot, Paperclip, Send, StickyNote, Phone, Mail, CalendarClock, ArrowLeft } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useLeadActions } from "@/lib/useLeadActions";
 import { roleCan } from "@/lib/queries";
@@ -9,6 +9,7 @@ import { fmtDate, fmtDateTime, NOW_ISO, relTime } from "@/lib/dates";
 import ChannelFilter, { countByChannel } from "@/components/ChannelFilter";
 import { CHANNELS, ChatChannel, channelOf, Lead, LeadQuality, LeadStatus, QUALITIES, STATUSES } from "@/lib/types";
 import { ANCHOR } from "@/lib/dates";
+import { fillReply, suggestReplies } from "@/lib/replySuggest";
 
 type F = "all" | "unread" | "mine" | "unassigned" | "follow";
 const FILTERS: { id: F; label: string }[] = [
@@ -58,6 +59,12 @@ export default function InboxPage() {
   const lead = data.leads.find((l) => l.id === sel) ?? null;
   const msgs = lead ? data.messages[lead.id] ?? [] : [];
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [msgs.length, sel]);
+
+  // Customer messages since our last reply (or the whole chat if we never replied) decide which suggestions show.
+  const suggestions = useMemo(() => {
+    let i = msgs.length; while (i > 0 && msgs[i - 1].direction !== "out") i--;
+    return suggestReplies(msgs.slice(i).filter((m) => m.direction === "in").map((m) => m.text).join(" "), data.quickReplies);
+  }, [msgs, data.quickReplies]);
 
   const open = (l: Lead) => { setSel(l.id); markRead(l.id); setMobileView("chat"); setText(""); setAttach(null); };
   const reps = data.users.filter((u) => u.role === "Sales Representative" && u.active);
@@ -152,6 +159,19 @@ export default function InboxPage() {
                     <button onClick={() => setMode("reply")} className={cn("rounded-md px-2.5 py-1 font-medium", mode === "reply" ? "bg-brand text-white" : "bg-gray-100 text-muted")}>{real ? "ตอบลูกค้า (ส่งจริง)" : "Reply (simulated)"}</button>
                     <button onClick={() => setMode("note")} className={cn("rounded-md px-2.5 py-1 font-medium", mode === "note" ? "bg-amber-500 text-white" : "bg-gray-100 text-muted")}>Internal note</button>
                   </div>
+                  {mode === "reply" && suggestions.length > 0 && (
+                    <div className="mb-2 rounded-xl border border-brand/20 bg-brand-faint p-2 [animation:rise_.25s_ease-out]">
+                      <p className="mb-1 flex items-center gap-1 text-xs font-medium text-brand"><Bot size={13} /> คำตอบที่แนะนำ — กดเพื่อใส่ในช่องตอบ (ยังไม่ส่ง)</p>
+                      <ol className="space-y-1">
+                        {suggestions.map((s, i) => (
+                          <li key={s.id}><button onClick={() => setText(fillReply(s.text, lead.name))} className="card-hover flex w-full items-start gap-2 rounded-lg bg-surface px-2 py-1.5 text-left text-xs">
+                            <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand text-[11px] font-semibold text-white">{i + 1}</span>
+                            <span className="min-w-0"><span className="block font-medium">{s.title}</span><span className="line-clamp-2 text-muted">{s.text}</span></span>
+                          </button></li>
+                        ))}
+                      </ol>
+                    </div>
+                  )}
                   {attach && <p className="mb-1 flex items-center gap-1 text-xs text-muted">📎 {attach.name} <button className="text-red-500" onClick={() => setAttach(null)}>remove</button></p>}
                   <div className="flex items-end gap-2">
                     <input ref={fileRef} type="file" hidden onChange={(e) => { const fl = e.target.files?.[0]; if (fl) setAttach({ name: fl.name, kind: fl.type.startsWith("image/") ? "image" : "file" }); e.target.value = ""; }} />

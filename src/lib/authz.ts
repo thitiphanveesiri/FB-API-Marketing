@@ -40,7 +40,7 @@ export function scopeDataset(ds: Dataset, me: User): Dataset {
       const ads = ds.ads.filter((a) => cIds.has(a.campaignId));
       const adIds = new Set(ads.map((a) => a.id));
       const pageIds = new Set([...campaigns.map((c) => c.pageId), ...ads.map((a) => a.pageId).filter((id): id is string => !!id)]);
-      return { users: [me], pages: ds.pages.filter((p) => pageIds.has(p.id)).map((p) => ({ ...p, teamIds: [] })), agencies: ds.agencies.filter((a) => a.id === me.agencyId).map((a) => ({ ...a, contact: "", email: "" })),
+      return { quickReplies: [], users: [me], pages: ds.pages.filter((p) => pageIds.has(p.id)).map((p) => ({ ...p, teamIds: [] })), agencies: ds.agencies.filter((a) => a.id === me.agencyId).map((a) => ({ ...a, contact: "", email: "" })),
         campaigns, ads, perf: ds.perf.filter((p) => adIds.has(p.adId)), leads: ds.leads.filter((l) => l.adId && adIds.has(l.adId)).map((l) => ({ ...stripPii(l), repId: null })), messages: {}, evaluations: [], imports: [], insights: ds.insights.filter((x) => pageIds.has(x.pageId)), comments: [], posts: [] };
     }
     default: // Viewer: dashboards only, no customer personal data, no conversations

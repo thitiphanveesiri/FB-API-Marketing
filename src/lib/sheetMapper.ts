@@ -4,7 +4,7 @@ import { isAutoReply, parseAutoRules } from "./autoReply";
 import { parseDate, parseNumber } from "./importer";
 import { SHEET_TABS } from "./sheetSchema";
 import {
-  Ad, AdStatus, Agency, Campaign, DailyPerf, DROP_REASONS, Evaluation, ImportRecord, PageInsight, PagePost, PostComment, parseStatus, LeadNote, StatusChange, ImportDataType, DropReason, FbPage, Lead, LeadQuality, LeadStatus, Message, QUALITIES, RecoveryStatus, ROLES, Role, User, parseChannel } from "./types";
+  Ad, AdStatus, Agency, QuickReply, Campaign, DailyPerf, DROP_REASONS, Evaluation, ImportRecord, PageInsight, PagePost, PostComment, parseStatus, LeadNote, StatusChange, ImportDataType, DropReason, FbPage, Lead, LeadQuality, LeadStatus, Message, QUALITIES, RecoveryStatus, ROLES, Role, User, parseChannel } from "./types";
 
 export type RawTabs = Record<string, string[][]>;
 export interface SheetWarning { tab: string; row: number; message: string }
@@ -64,6 +64,9 @@ export function mapSheets(tabs: RawTabs): MapResult {
   for (const r of tab("agencies").rows) { const id = r.get("agency_id"), name = r.get("name"); if (!id || !name) { warn("agencies", r.n, "agency_id and name are required — row skipped"); continue; }
     agencies.push({ id, name, contact: r.get("contact"), email: r.get("email"), active: bool(r.get("active"), true) }); }
   const agencyIds = new Set(agencies.map((a) => a.id));
+  const quickReplies: QuickReply[] = [];
+  for (const r of tab("quick_replies").rows) { const id = r.get("reply_id"), text = r.get("text"); if (!id || !text) { warn("quick_replies", r.n, "reply_id and text are required — row skipped"); continue; }
+    quickReplies.push({ id, title: r.get("title") || id, keywords: r.get("keywords"), text, active: bool(r.get("active"), true) }); }
 
   // users
   const users: User[] = [];
@@ -299,7 +302,7 @@ export function mapSheets(tabs: RawTabs): MapResult {
   if (!users.some((u) => u.role === "Administrator")) users.unshift({ id: "U-SHEET-ADMIN", name: "Admin (no users tab)", email: "", role: "Administrator", active: true, hue: 160 });
 
   return {
-    dataset: { users, pages, agencies, campaigns, ads, perf, leads, messages, evaluations, imports, insights, comments, posts },
+    dataset: { users, pages, agencies, quickReplies, campaigns, ads, perf, leads, messages, evaluations, imports, insights, comments, posts },
     warnings, missingTabs,
     counts: { pages: pages.length, agencies: agencies.length, users: users.length, campaigns: campaigns.length, ads: ads.length, ad_performance: perf.length, leads: leads.length, messages: Object.values(messages).reduce((s, m) => s + m.length, 0), page_insights: insights.length, post_comments: comments.length, lead_log: logged.size },
   };
