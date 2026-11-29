@@ -47,3 +47,27 @@ test("a page question sums the ads on that page; an unknown question gets help",
   assert.match(answer("เพจ Hair Page ยิงแอดไปเท่าไหร่", ds(), T), /2 แอด · ใช้ ฿7,000/);
   assert.equal(answer("สวัสดี", ds(), T), HELP);
 });
+
+test("manager questions: compare with the previous period, ads to watch, channels, unanswered, dropped, closing rate", () => {
+  const d = ds();
+  const cmp = answer("เทียบกับช่วงก่อนหน้า", d, T);
+  assert.match(cmp, /ใช้เงิน: ฿7,000 \(ก่อนหน้า ฿9,999\)/);
+  // AD1 costs 200/chat, AD2 costs 50/chat → median is 200 with two ads; give a third cheap ad so AD1 is clearly high
+  d.ads.push({ id: "AD3", name: "Cheap", campaignId: "C1" } as Ad); d.perf.push(perf("AD3", "2026-11-17", 100, 10), perf("AD4", "2026-11-17", 500, 0));
+  d.ads.push({ id: "AD4", name: "NoChat", campaignId: "C1" } as Ad);
+  const watch = answer("แอดไหนควรเฝ้าดู", d, T);
+  assert.match(watch, /NoChat: ใช้ ฿500/); assert.match(watch, /Summer Video/); assert.doesNotMatch(watch, /Cheap/);
+  d.leads[0].channel = "line"; d.leads[1].channel = "instagram";
+  const ch = answer("ลีดมาจากช่องทางไหน", d, T);
+  assert.match(ch, /LINE OA: 1 ลีด/); assert.match(ch, /Instagram: 1 ลีด/); assert.match(ch, /Facebook: 2 ลีด/); assert.match(ch, /TikTok/);
+  assert.match(answer("ลีดที่ยังไม่ตอบ ของใคร", d, T), /ยังไม่มีลีด|ไม่มีลีดที่ยังไม่ได้ตอบ/);
+  d.leads[2].firstResponseMin = null;
+  assert.match(answer("ลีดที่ยังไม่ตอบ ของใคร", d, T), /Malee: ค้าง 1/);
+  d.leads[3].dropped = { reason: "Price Too High", at: "2026-11-18 10:00", previousStatus: "New", recovery: "Not Started", lastActivity: "" };
+  assert.match(answer("ลีดหลุดเพราะอะไร", d, T), /Price Too High: 1/);
+  assert.match(answer("อัตราปิดการขายรายเซลล์", d, T), /Somchai: 100\.0%/);
+});
+
+test("a named ad asking 'ได้กี่ลีด' is still answered as that ad, not as the lead-count report", () => {
+  assert.match(answer("แอด Summer Video ใช้เงินเท่าไหร่ ได้กี่ลีด", ds(), T), /Summer Video: ใช้ ฿6,000/);
+});

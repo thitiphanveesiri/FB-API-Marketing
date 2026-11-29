@@ -4,6 +4,7 @@ import type { Dataset } from "./dataset";
 import { addDays } from "./dates";
 import { aggregate, derive, fmtInt, fmtMins, fmtMoney, fmtPct, leadStats, salesRows } from "./metrics";
 import { pageOfAd } from "./queries";
+import { reports } from "./chatReports";
 
 export interface Question { period: { start: string; end: string; label: string }; threshold?: { op: ">" | "<"; n: number }; text: string }
 
@@ -38,9 +39,20 @@ export const HELP = [
   "• เซลล์คนไหนตอบช้า / ตอบเร็ว / ปิดการขายได้",
   "• แอดที่ใช้เงินมากกว่า 5000 เดือนนี้",
   "• แอดไหนต้นทุนต่อแชทน้อยที่สุด",
+  "• เทียบสัปดาห์นี้กับก่อนหน้า",
+  "• แอดไหนควรเฝ้าดู (แพงหรือไม่ได้แชท)",
+  "• แอดไหนได้ลีดมีคุณสมบัติมากสุด",
+  "• เพจไหนต้นทุนต่อแชทดีที่สุด / แย่ที่สุด",
+  "• ลีดมาจากช่องทางไหน เพจไหน",
+  "• ลีดที่ยังไม่ตอบ ของใคร",
+  "• เซลล์ตอบเกิน SLA กี่ครั้ง",
+  "• ลีดถึงกำหนดติดตามค้าง",
+  "• ลีดหลุดเพราะอะไร",
+  "• อัตราปิดการขายรายเซลล์",
+  "• ลีดวันนี้กี่ราย แจกใครไปแล้ว",
 ].join("\n");
 
-export function answer(text: string, d: Dataset, today: string): string {
+export function answer(text: string, d: Dataset, today: string, now = `${today}T12:00`): string {
   const q = parseQuestion(text, today);
   const t = q.text;
   const ads = d.ads, campaigns = new Map(d.campaigns.map((c) => [c.id, c]));
@@ -63,6 +75,10 @@ export function answer(text: string, d: Dataset, today: string): string {
     const a = aggregate(perf.filter((p) => pageAds.includes(p.adId))), ls = leadStats(leads.filter((l) => l.pageId === page.id));
     return `${head}\nเพจ ${page.name}: ${pageAds.length} แอด · ใช้ ${fmtMoney(a.spend)} · แชทจากแอด ${fmtInt(a.messages)} · ลีด ${ls.valid} · มีคุณสมบัติ ${ls.qualified} · ปิดได้ ${ls.converted}`;
   }
+
+  // 2b) manager reports: comparison, ads to watch, channels, SLA, follow-ups, dropped leads (lib/chatReports.ts)
+  const more = reports(q, d, today, now);
+  if (more) return more;
 
   // 3) sales reps: speed, closing, score (a rep's name narrows it to one person)
   if (has(t, "เซลล์", "sale", "พนักงาน", "ตอบช้า", "ตอบเร็ว", "คะแนน", "ปิดการขาย", "ปิดได้")) {

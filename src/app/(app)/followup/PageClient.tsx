@@ -80,7 +80,7 @@ export default function FollowupPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-xl font-semibold">ติดตามลูกค้า</h1>
-        <div className="ml-auto flex items-end gap-2">
+        <div className="ml-auto flex flex-wrap items-end gap-2">
           {!isRep && <Select value={repId} onChange={setRepId} options={[{ value: "all", label: "เซลล์ทุกคน" }, ...data.users.filter((u) => u.role === "Sales Representative" && u.active).map((u) => ({ value: u.id, label: u.name }))]} />}
           <Select value={silentHours} onChange={setSilentHours} options={SILENT_OPTIONS.map((o) => ({ value: String(o.hours), label: o.label }))} />
           <button onClick={exportQueue} className="flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm hover:bg-gray-50"><Download size={14} /> ส่งออก CSV</button>

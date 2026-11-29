@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { answer, HELP } from "@/lib/chatbot";
-import { ANCHOR } from "@/lib/dates";
+import { ANCHOR, nowStamp } from "@/lib/dates";
 import { useStore } from "@/lib/store";
 
 interface Msg { from: "me" | "bot"; text: string }
@@ -18,14 +18,14 @@ export default function ChatWidget() {
   const send = async () => {
     const q = text.trim(); if (!q) return;
     setText("");
-    const first = answer(q, data, ANCHOR);
+    const first = answer(q, data, ANCHOR, nowStamp().slice(0, 16));
     if (first !== HELP) { setMsgs((m) => [...m, { from: "me", text: q }, { from: "bot", text: first }]); return; }
     // the keyword rules could not place it: let the AI rephrase it (only the question text leaves the browser), then answer with the same rules
     setMsgs((m) => [...m, { from: "me", text: q }, { from: "bot", text: "กำลังคิด…" }]);
     let reply = HELP;
     try {
       const j = (await (await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q }) })).json()) as { text?: string | null };
-      if (j.text) reply = answer(j.text, data, ANCHOR);
+      if (j.text) reply = answer(j.text, data, ANCHOR, nowStamp().slice(0, 16));
     } catch { /* no AI: show the examples */ }
     setMsgs((m) => [...m.slice(0, -1), { from: "bot", text: reply }]);
   };
