@@ -1,6 +1,7 @@
 import { connection, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { readTabs, sheetsConfigured } from "@/lib/googleSheets";
+import { dbConfigured } from "@/lib/db";
 import { mapSheets } from "@/lib/sheetMapper";
 import { authConfigured, resolveUser, SESSION_COOKIE, verifySession } from "@/lib/auth";
 import { scopeDataset } from "@/lib/authz";
@@ -49,7 +50,7 @@ export async function GET(req: Request) {
       me = { id: u.id, role: u.role };
     }
     const isAdmin = !me || me.role === "Administrator";
-    return NextResponse.json({ source: "sheets", me, dataset: scoped, warnings: isAdmin ? warnings.slice(0, 200) : [], warningCount: isAdmin ? warnings.length : 0,
+    return NextResponse.json({ source: "sheets", backend: dbConfigured() ? "database" : undefined, me, dataset: scoped, warnings: isAdmin ? warnings.slice(0, 200) : [], warningCount: isAdmin ? warnings.length : 0,
       counts: isAdmin ? counts : undefined, missingTabs: isAdmin ? missingTabs : [], fbPages: facebookPageIds(tabs.channels), fetchedAt: new Date().toISOString() }, noStore);
   } catch (e) {
     console.error("[api/data]", e); // details stay in server logs; the browser gets a generic message
