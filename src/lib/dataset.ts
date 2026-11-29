@@ -1,9 +1,10 @@
-import type { Ad, Agency, Campaign, DailyPerf, Evaluation, FbPage, ImportRecord, Lead, Message, PageInsight, PagePost, PostComment, User } from "./types";
+import type { Ad, Agency, QuickReply, Campaign, DailyPerf, Evaluation, FbPage, ImportRecord, Lead, Message, PageInsight, PagePost, PostComment, User } from "./types";
 
 export interface Dataset {
   users: User[];
   pages: FbPage[];
   agencies: Agency[];
+  quickReplies: QuickReply[];
   campaigns: Campaign[];
   ads: Ad[];
   perf: DailyPerf[];
@@ -15,4 +16,4 @@ export interface Dataset {
   comments: PostComment[];
   posts: PagePost[];
 }
-export const emptyDataset = (): Dataset => ({ users: [], pages: [], agencies: [], campaigns: [], ads: [], perf: [], leads: [], messages: {}, evaluations: [], imports: [], insights: [], comments: [], posts: [] });
+export const emptyDataset = (): Dataset => ({ users: [], pages: [], agencies: [], quickReplies: [], campaigns: [], ads: [], perf: [], leads: [], messages: {}, evaluations: [], imports: [], insights: [], comments: [], posts: [] });

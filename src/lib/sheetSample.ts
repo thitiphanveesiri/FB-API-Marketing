@@ -23,6 +23,7 @@ export function datasetToTabs(d: Dataset): RawTabs {
   d.agencies.forEach((a) => push("agencies", {
     agency_id: a.id, name: a.name, contact: a.contact, email: a.email, active: String(a.active).toUpperCase(),
   }));
+  d.quickReplies.forEach((q) => push("quick_replies", { reply_id: q.id, title: q.title, keywords: q.keywords, text: q.text, active: String(q.active).toUpperCase() }));
   d.users.forEach((u) => push("users", {
     user_id: u.id, name: u.name, email: u.email, role: u.role, agency_id: u.agencyId, active: String(u.active).toUpperCase(),
   }));

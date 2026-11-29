@@ -37,7 +37,7 @@ async function db(): Promise<Q> {
 
 /** The key columns each tab is written with (same sets the sync/mutation code uses); only the importer below needs it. */
 export const TAB_KEYS: Record<string, string[]> = {
-  pages: ["page_id"], agencies: ["agency_id"], users: ["user_id"], campaigns: ["campaign_id"], ads: ["ad_id"], ad_performance: ["ad_id", "date"],
+  pages: ["page_id"], agencies: ["agency_id"], quick_replies: ["reply_id"], users: ["user_id"], campaigns: ["campaign_id"], ads: ["ad_id"], ad_performance: ["ad_id", "date"],
   leads: ["lead_id"], messages: ["message_id"], auto_replies: [], lead_log: [], evaluations: ["eval_id"], page_insights: ["page_id", "date"],
   post_comments: ["comment_id"], posts: ["post_id"], push_subs: ["endpoint"], notification_log: ["notification_id"], channels: ["channel_id"], import_log: ["import_id"],
 };

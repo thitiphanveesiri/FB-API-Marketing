@@ -6,7 +6,7 @@ import { localToday, nowStamp, setAnchor } from "./dates";
 import type { SheetWarning } from "./sheetMapper";
 import { apiErrorMessage, readApiBody, readMutationResult, type ApiResult } from "./apiResponse";
 import {
-  Ad, Campaign, Agency, DailyPerf, Evaluation, FbPage, ImportRecord, Lead, LeadQuality, LeadStatus, Message,
+  Ad, Campaign, Agency, QuickReply, DailyPerf, Evaluation, FbPage, ImportRecord, Lead, LeadQuality, LeadStatus, Message,
   QUALIFIED_QUALITIES, QUALITIES, RecoveryStatus, PageInsight, SALES_STAGES, User, DropReason,
 } from "./types";
 
@@ -61,6 +61,7 @@ interface Store {
   /** Moves chats/campaigns/ads/comments that point at a page id no longer in the pages tab onto an existing page. */
   mergePages: (from: string, to: string) => Promise<boolean>;
   saveAgency: (a: Agency) => void;
+  saveQuickReply: (q: QuickReply) => void;
   saveUser: (u: User) => void;
   assignCampaigns: (agencyId: string, campaignIds: string[]) => void;
   // imports
@@ -309,6 +310,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     saveAgency: (a) => {
       setData((d) => ({ ...d, agencies: d.agencies.some((x) => x.id === a.id) ? d.agencies.map((x) => (x.id === a.id ? a : x)) : [...d.agencies, a] }));
       void persist({ t: "settings.upsert", tab: "agencies", row: { agency_id: a.id, name: a.name, contact: a.contact, email: a.email, active: a.active } });
+    },
+    saveQuickReply: (q) => {
+      setData((d) => ({ ...d, quickReplies: d.quickReplies.some((x) => x.id === q.id) ? d.quickReplies.map((x) => (x.id === q.id ? q : x)) : [...d.quickReplies, q] }));
+      void persist({ t: "settings.upsert", tab: "quick_replies", row: { reply_id: q.id, title: q.title, keywords: q.keywords, text: q.text, active: q.active } });
     },
     saveUser: (u) => {
       setData((d) => ({ ...d, users: d.users.some((x) => x.id === u.id) ? d.users.map((x) => (x.id === u.id ? u : x)) : [...d.users, u] }));
