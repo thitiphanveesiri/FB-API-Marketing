@@ -79,7 +79,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
   const current = path.startsWith("/account") ? "account" : NAV.find((n) => path.startsWith("/" + (n.key === "dashboard" ? "dashboard" : n.key)))?.key;
   const currentLabel = current === "account" ? "User account" : NAV.find((n) => n.key === current)?.label ?? "Workspace";
   const homeHref = landingPathForRole(user.role);
-  const dataSourceName = sourceMeta?.backend === "local-json" ? "Local test data" : "Google Sheets";
+  const dataSourceName = sourceMeta?.backend === "local-json" ? "Local test data" : sourceMeta?.backend === "database" ? "Supabase" : "Google Sheets";
 
   // Resolve the role-aware home only after the authenticated dataset has loaded.
   useEffect(() => {
