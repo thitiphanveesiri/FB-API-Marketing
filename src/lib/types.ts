@@ -77,7 +77,7 @@ export function parseStatus(v: string): LeadStatus | undefined {
 export interface PostComment { id: string; pageId: string; postId: string; commenter: string; text: string; at: string; repliedAt: string | null; repliedBy: string }
 
 /** A page post (Facebook feed item or Instagram media) saved by the sync, so posts nobody commented on can be listed too. `id` matches PostComment.postId; `at` is "" when unknown. */
-export interface PagePost { id: string; pageId: string; channel: "facebook" | "instagram"; text: string; at: string }
+export interface PagePost { id: string; pageId: string; channel: "facebook" | "instagram"; text: string; at: string; /** Meta's own id, saved by the sync; the preview needs it (the id above is usually a permalink) */ graphId?: string }
 
 export interface PageInsight { pageId: string; date: string; reach: number; views: number; engagements: number; followers: number; newFollowers: number; linkClicks: number }
 
@@ -145,10 +145,10 @@ export interface DailyPerf {
   source: "demo" | "import";
   importId?: string;
 }
-export type ChatChannel = "facebook" | "instagram" | "line" | "whatsapp";
+export type ChatChannel = "facebook" | "instagram" | "line" | "whatsapp" | "wechat";
 export const CHANNELS: { id: ChatChannel; label: string; color: string }[] = [
   { id: "facebook", label: "Facebook", color: "#1877f2" }, { id: "instagram", label: "Instagram", color: "#e1306c" },
-  { id: "line", label: "LINE", color: "#06c755" }, { id: "whatsapp", label: "WhatsApp", color: "#25d366" },
+  { id: "line", label: "LINE", color: "#06c755" }, { id: "whatsapp", label: "WhatsApp", color: "#25d366" }, { id: "wechat", label: "WeChat", color: "#07c160" },
 ];
 /** Sheet / export value → channel. Meta's lead export writes "fb" / "ig". Blank or unknown = facebook (the only channel connected so far). */
 export function parseChannel(raw: string | null | undefined): ChatChannel {
@@ -156,6 +156,7 @@ export function parseChannel(raw: string | null | undefined): ChatChannel {
   if (/^(ig|insta|instagram)\b|instagram/.test(t)) return "instagram";
   if (/^line\b|line oa|ไลน์/.test(t)) return "line";
   if (/^(wa|whatsapp)\b|whatsapp/.test(t)) return "whatsapp";
+  if (/^(wc|wechat)\b|wechat|วีแชท/.test(t)) return "wechat";
   return "facebook";
 }
 export const channelOf = (l: { channel?: ChatChannel }): ChatChannel => l.channel ?? "facebook";
