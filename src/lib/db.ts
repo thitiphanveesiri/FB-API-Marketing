@@ -20,6 +20,8 @@ const SCHEMA = [
   // Supabase publishes public tables through its REST API: with RLS on and no policy, the public anon key reads nothing (this table holds
   // channel tokens). The app connects as the database owner, which bypasses RLS.
   "alter table sheet_rows enable row level security",
+  // The browser now holds the public anon key (Inbox Realtime), so every other public table must be closed to it too (RLS on, no policy = the anon key reads nothing).
+  "alter table gemini_daily_usage enable row level security",
 ];
 
 let injected: Q | null = null, pool: Pool | null = null, ready: Promise<unknown> | null = null;
