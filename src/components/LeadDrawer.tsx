@@ -18,11 +18,11 @@ export function ConversationView({ leadId, height = 260 }: { leadId: string; hei
         {msgs.length === 0 && <p className="py-6 text-center text-sm text-muted">No messages recorded for this lead.</p>}
         {msgs.map((m) => (
           <div key={m.id} className={m.direction === "out" ? "flex justify-end" : "flex"}>
-            <div className={`max-w-[80%] rounded-2xl px-3 py-1.5 text-sm ${m.direction === "out" ? "bg-brand text-white" : m.direction === "note" ? "border border-amber-200 bg-amber-50 text-amber-900" : "border border-line bg-surface"}`}>
+            <div className={`max-w-[80%] rounded-2xl px-3 py-1.5 text-sm ${m.direction === "out" ? (m.senderType === "automated" ? "bg-slate-700 text-white" : "bg-brand text-white") : m.direction === "note" ? "border border-amber-200 bg-amber-50 text-amber-900" : "border border-line bg-surface"}`}>
               {m.direction === "note" && <b className="mr-1 text-[10px] uppercase">Internal note</b>}
               {m.text}
               {m.attachment && <div className="mt-1 rounded bg-black/10 px-1.5 py-0.5 text-xs">📎 {m.attachment.name}</div>}
-              <div className={`mt-0.5 text-[10px] ${m.direction === "out" ? "text-white/70" : "text-gray-400"}`}>{fmtDateTime(m.at)}{m.direction === "out" && m.senderType === "automated" ? " · ตอบอัตโนมัติ" : ""}</div>
+              <div className={`mt-0.5 text-[10px] ${m.direction === "out" ? "text-white/70" : "text-gray-400"}`}>{fmtDateTime(m.at)}{m.direction === "out" && m.senderType === "automated" ? " · 🤖 บอทตอบอัตโนมัติ (ไม่นับ SLA)" : ""}</div>
             </div>
           </div>
         ))}

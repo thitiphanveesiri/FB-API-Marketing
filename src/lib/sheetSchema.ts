@@ -12,7 +12,8 @@ export const SHEET_TABS: SheetTab[] = [
   { tab: "agencies", required: false, purpose: "Advertising agencies", cols: [
     C("agency_id", "e.g. AG-1", true), C("name", "Agency name", true), C("contact", "Contact person"), C("email", "Email"), C("active", "TRUE / FALSE") ] },
   { tab: "quick_replies", required: false, purpose: "Suggested replies shown in Inbox when a customer's message contains a keyword", cols: [
-    C("reply_id", "e.g. QR-1", true), C("title", "Short label", true), C("keywords", "Comma-separated words, e.g. ราคา,กี่บาท,price", true), C("text", "Reply text; {name} = customer name", true), C("active", "TRUE / FALSE") ] },
+    C("reply_id", "e.g. QR-1", true), C("title", "Short label", true), C("keywords", "Comma-separated words, e.g. ราคา,กี่บาท,price. A lone * matches any message", true), C("text", "Reply text; {name} = customer name", true), C("active", "TRUE / FALSE"),
+    C("auto_send", "TRUE = the bot sends this reply by itself (FALSE = only suggested in Inbox)"), C("delay_min", "Minutes to wait for a person to answer before the bot sends (0 = right away)") ] },
   { tab: "users", required: false, purpose: "People who use the dashboard (roles) and salespeople", cols: [
     C("user_id", "e.g. U-R1", true), C("name", "Full name", true), C("email", "Email"), C("username", "Sign-in name: a-z 0-9 . _ - (3-32). The password hash lives in a password_hash column that only the server writes"),
     C("role", "Administrator | Marketing Manager | Sales Manager | Sales Representative | Agency | Viewer", true), C("agency_id", "Required when role = Agency"), C("active", "TRUE / FALSE") ] },

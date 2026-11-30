@@ -66,7 +66,7 @@ export function mapSheets(tabs: RawTabs): MapResult {
   const agencyIds = new Set(agencies.map((a) => a.id));
   const quickReplies: QuickReply[] = [];
   for (const r of tab("quick_replies").rows) { const id = r.get("reply_id"), text = r.get("text"); if (!id || !text) { warn("quick_replies", r.n, "reply_id and text are required — row skipped"); continue; }
-    quickReplies.push({ id, title: r.get("title") || id, keywords: r.get("keywords"), text, active: bool(r.get("active"), true) }); }
+    quickReplies.push({ id, title: r.get("title") || id, keywords: r.get("keywords"), text, active: bool(r.get("active"), true), autoSend: bool(r.get("auto_send"), false), delayMin: Math.min(1440, Math.max(0, Math.round(Number(r.get("delay_min")) || 0))) }); }
 
   // users
   const users: User[] = [];
