@@ -25,7 +25,9 @@ export function scopeDataset(ds: Dataset, me: User): Dataset {
     case "Sales Manager":
       return ds;
     case "Sales Representative": {
-      const leads = ds.leads.filter((l) => l.repId === me.id);
+      // Own leads, plus unassigned ones on pages where this person is in the sales team: the first rep to answer one becomes its owner (api/reply).
+      const teamPages = new Set(ds.pages.filter((p) => p.teamIds.includes(me.id)).map((p) => p.id));
+      const leads = ds.leads.filter((l) => l.repId === me.id || (!l.repId && teamPages.has(l.pageId)));
       const ids = new Set(leads.map((l) => l.id));
       const adIds = new Set(leads.map((l) => l.adId).filter((id): id is string => !!id));
       const campaignIds = new Set(ds.ads.filter((a) => adIds.has(a.id)).map((a) => a.campaignId));

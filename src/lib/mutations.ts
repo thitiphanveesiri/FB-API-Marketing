@@ -211,6 +211,8 @@ export function planOp(op: Op, me: User, ds: Dataset, now: string): Write[] {
         const need = { title: old?.title, keywords: old?.keywords, text: old?.text };
         for (const c of ["title", "keywords", "text"] as const) if (!(has(row, c) ? str(row[c], c) : need[c])) throw new Denied(400, `${c} is required`);
         if (has(row, "active")) row.active = boolValue(row.active, "active", true);
+        if (has(row, "auto_send")) row.auto_send = boolValue(row.auto_send, "auto_send", false);
+        if (has(row, "delay_min")) { const n = Number(row.delay_min); if (!Number.isInteger(n) || n < 0 || n > 1440) throw new Denied(400, "delay_min must be a whole number of minutes, 0-1440"); row.delay_min = n; }
       } else if (op.tab === "agencies") {
         const old = ds.agencies.find((a) => a.id === id);
         const name = has(row, "name") ? str(row.name, "name") : old?.name;

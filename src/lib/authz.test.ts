@@ -31,10 +31,12 @@ const dataset = (): Dataset => ({
   comments: [{ id: "C-1", pageId: "PG-1", postId: "private-post", commenter: "Private name", text: "Private comment", at: "2026-11-01T09:00:00", repliedAt: null, repliedBy: "Rep" }],
 });
 
-test("Sales Representatives receive only their leads and messages, without broad marketing data", () => {
+test("Sales Representatives receive only their leads (plus unassigned ones on their pages) and messages, without broad marketing data", () => {
   const scoped = scopeDataset(dataset(), rep);
-  assert.deepEqual(scoped.leads.map((l) => l.id), ["L-R"]);
-  assert.deepEqual(Object.keys(scoped.messages), ["L-R"]);
+  assert.deepEqual(scoped.leads.map((l) => l.id), ["L-R", "L-N"]); // L-O belongs to another rep
+  assert.deepEqual(Object.keys(scoped.messages), ["L-R", "L-N"]);
+  const d2 = dataset(); d2.pages[0].teamIds = [other.id];
+  assert.deepEqual(scopeDataset(d2, rep).leads.map((l) => l.id), ["L-R"]); // not on the page's team → no unassigned leads
   assert.equal(scoped.perf.length, 0); assert.equal(scoped.insights.length, 0); assert.equal(scoped.imports.length, 0);
   assert.equal(scoped.comments[0].text, ""); assert.equal(scoped.comments[0].commenter, ""); assert.equal(scoped.posts.length, 0);
   assert.equal(scoped.users.find((u) => u.id === other.id)!.email, "");

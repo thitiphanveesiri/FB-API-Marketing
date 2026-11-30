@@ -40,7 +40,7 @@ export default function InboxPage() {
   const endRef = useRef<HTMLDivElement>(null);
   const canEdit = roleCan.editLeads(user.role);
 
-  const mine = (l: Lead) => (user.role === "Sales Representative" ? l.repId === user.id : true);
+  const mine = (l: Lead) => (user.role === "Sales Representative" ? l.repId === user.id || !l.repId : true);
   const visible = useMemo(
     () => data.leads.filter((l) => !l.dropped && l.valid && mine(l) && (filters.pageId === "all" || l.pageId === filters.pageId)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -65,6 +65,12 @@ export default function InboxPage() {
     let i = msgs.length; while (i > 0 && msgs[i - 1].direction !== "out") i--;
     return suggestReplies(msgs.slice(i).filter((m) => m.direction === "in").map((m) => m.text).join(" "), data.quickReplies);
   }, [msgs, data.quickReplies]);
+
+  // Everyone who answered this chat from the dashboard (by user), in order of first reply; the assigned rep is marked as the case owner.
+  const chatters = useMemo(() => {
+    const ids = [...new Set(msgs.filter((m) => m.direction === "out" && m.senderType === "human" && m.sentBy).map((m) => m.sentBy!))];
+    return ids.map((id) => data.users.find((u) => u.id === id)).filter((u): u is NonNullable<typeof u> => !!u);
+  }, [msgs, data.users]);
 
   const open = (l: Lead) => { setSel(l.id); markRead(l.id); setMobileView("chat"); setText(""); setAttach(null); };
   const reps = data.users.filter((u) => u.role === "Sales Representative" && u.active);
@@ -133,15 +139,17 @@ export default function InboxPage() {
               <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
                 <button className="rounded p-1 hover:bg-gray-100 lg:hidden" onClick={() => setMobileView("list")} aria-label="Back to list"><ArrowLeft size={18} /></button>
                 <Avatar name={lead.name} hue={hueOf(lead.name)} size={34} />
-                <div className="min-w-0 flex-1"><p className="truncate font-semibold">{lead.name}</p><p className="flex items-center gap-1 text-xs text-muted"><ChannelIcon id={channelOf(lead)} size={12} />{pageName(lead.pageId)}</p></div>
+                <div className="min-w-0 flex-1"><p className="truncate font-semibold">{lead.name}</p><p className="flex items-center gap-1 text-xs text-muted"><ChannelIcon id={channelOf(lead)} size={12} />{pageName(lead.pageId)}</p>
+                  {chatters.length > 0 && <p className="truncate text-xs text-muted" title="คนที่เคยตอบแชทนี้ (จากระบบ)">ตอบโดย: {chatters.map((u) => `${u.name}${u.id === lead.repId ? " (เจ้าของเคส)" : ""}`).join(", ")}</p>}</div>
                 <Select value={lead.status} disabled={!canEdit} onChange={(v) => act.move(lead, v as LeadStatus)} options={STATUSES.map((s) => ({ value: s, label: s }))} className="w-44" />
               </div>
               <div className="min-h-0 flex-1 space-y-2 overflow-y-auto overflow-x-hidden bg-gray-50 p-4">
                 <p className="mx-auto w-fit rounded-full bg-amber-50 px-3 py-1 text-[11px] text-amber-700">แชทย้อนหลังมาจาก Google Sheet — ข้อความใหม่เข้าผ่าน Webhook หรือรีเฟรชทุก 30 วินาที</p>
                 {msgs.map((m) => (
                   <div key={m.id} className={m.direction === "out" ? "flex justify-end" : m.direction === "note" ? "flex justify-center" : "flex"}>
-                    <div className={cn("min-w-0 max-w-[78%] whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm [overflow-wrap:anywhere]", m.direction === "out" ? "bg-brand text-white" : m.direction === "note" ? "w-full max-w-[90%] border border-dashed border-amber-300 bg-amber-50 text-amber-900" : "border border-line bg-surface")}>
+                    <div className={cn("min-w-0 max-w-[78%] whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-sm [overflow-wrap:anywhere]", m.direction === "out" ? (m.senderType === "automated" ? "bg-slate-700 text-white" : "bg-brand text-white") : m.direction === "note" ? "w-full max-w-[90%] border border-dashed border-amber-300 bg-amber-50 text-amber-900" : "border border-line bg-surface")}>
                       {m.direction === "note" && <p className="mb-0.5 flex items-center gap-1 text-[10px] font-semibold uppercase"><StickyNote size={11} /> Internal note · only your team sees this</p>}
+                      {m.direction === "out" && m.senderType === "automated" && <p className="mb-0.5 flex items-center gap-1 text-[10px] font-semibold"><Bot size={11} /> บอทตอบอัตโนมัติ · ไม่นับเป็นการตอบ (SLA)</p>}
                       {m.text}
                       {m.attachment && <div className="mt-1.5 flex items-center gap-1.5 rounded-lg bg-black/10 px-2 py-1 text-xs">{m.attachment.kind === "image" ? "🖼" : "📎"} {m.attachment.name}</div>}
                       <p className={cn("mt-0.5 text-[10px]", m.direction === "out" ? "text-white/70" : "text-gray-400")}>

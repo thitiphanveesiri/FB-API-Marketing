@@ -118,6 +118,10 @@ export interface QuickReply {
   /** Reply text; {name} is replaced by the customer's name. */
   text: string;
   active: boolean;
+  /** The bot sends this reply by itself (needs a connected channel). */
+  autoSend: boolean;
+  /** Minutes to wait for a person to answer first; 0 = send as soon as the keyword is seen. */
+  delayMin: number;
 }
 export interface Campaign {
   id: string;

@@ -313,7 +313,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     },
     saveQuickReply: (q) => {
       setData((d) => ({ ...d, quickReplies: d.quickReplies.some((x) => x.id === q.id) ? d.quickReplies.map((x) => (x.id === q.id ? q : x)) : [...d.quickReplies, q] }));
-      void persist({ t: "settings.upsert", tab: "quick_replies", row: { reply_id: q.id, title: q.title, keywords: q.keywords, text: q.text, active: q.active } });
+      void persist({ t: "settings.upsert", tab: "quick_replies", row: { reply_id: q.id, title: q.title, keywords: q.keywords, text: q.text, active: q.active, auto_send: q.autoSend, delay_min: q.delayMin } });
     },
     saveUser: (u) => {
       setData((d) => ({ ...d, users: d.users.some((x) => x.id === u.id) ? d.users.map((x) => (x.id === u.id ? u : x)) : [...d.users, u] }));

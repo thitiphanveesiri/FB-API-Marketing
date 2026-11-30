@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { fillReply, suggestReplies } from "./replySuggest";
 
-const r = (id: string, keywords: string, active = true) => ({ id, title: id, keywords, text: `t-${id}`, active });
+const r = (id: string, keywords: string, active = true) => ({ id, title: id, keywords, text: `t-${id}`, active, autoSend: false, delayMin: 0 });
 const rules = [r("A", "ราคา, กี่บาท"), r("B", "ส่ง,จัดส่ง"), r("C", "price", false), r("D", "ราคา,ส่ง")];
 
 test("matches Thai keywords, ranks by hits, skips inactive", () => {

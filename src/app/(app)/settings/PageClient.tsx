@@ -158,27 +158,39 @@ function RepliesTab({ canManage }: { canManage: boolean }) {
     setErr(e); if (Object.keys(e).length) return;
     saveQuickReply({ ...edit, title: edit.title.trim(), keywords: edit.keywords.trim(), text: edit.text.trim() }); toast(isNew ? "Quick reply added" : "Quick reply updated"); setEdit(null);
   };
+  const addStarter = () => { STARTER.forEach((q) => saveQuickReply({ ...q, id: newId("QR"), active: true })); toast("เพิ่มชุดเริ่มต้นแล้ว — ตรวจข้อความก่อนเปิดส่งอัตโนมัติ"); };
   const cols: Column<QuickReply>[] = [
     { key: "t", header: "Title", sort: (q) => q.title, render: (q) => <span className="font-medium">{q.title}</span> },
     { key: "k", header: "Keywords", render: (q) => <span className="text-xs text-muted">{q.keywords}</span> },
     { key: "r", header: "Reply", render: (q) => <span className="line-clamp-2 text-xs">{q.text}</span> },
+    { key: "a", header: "Bot", render: (q) => q.autoSend ? <Badge tone="blue">{q.delayMin ? `ส่งเองหลัง ${q.delayMin} นาที` : "ส่งเองทันที"}</Badge> : <span className="text-xs text-muted">แนะนำเท่านั้น</span> },
     { key: "s", header: "Status", render: (q) => <Badge tone={q.active ? "green" : "gray"}>{q.active ? "Active" : "Off"}</Badge> },
     { key: "x", header: "", render: (q) => canManage && <Btn size="sm" onClick={() => { setErr({}); setEdit({ ...q }); }}>Edit</Btn> },
   ];
   return (
-    <Card title="Quick replies" right={canManage && <Btn variant="primary" onClick={() => { setErr({}); setEdit({ id: newId("QR"), title: "", keywords: "", text: "", active: true }); }}><Plus size={15} /> Add reply</Btn>}>
-      <p className="mb-3 text-xs text-muted">เมื่อลูกค้าพิมพ์ข้อความที่มีคีย์เวิร์ด ระบบจะแนะนำคำตอบ (สูงสุด 4 ข้อ) ใน Inbox ให้กดใส่ในช่องตอบ — ไม่ส่งอัตโนมัติ. ใส่ {"{name}"} เพื่อแทนชื่อลูกค้า</p>
+    <Card title="Quick replies" right={canManage && <div className="flex gap-2">{data.quickReplies.length === 0 && <Btn onClick={addStarter}>ชุดเริ่มต้น</Btn>}<Btn variant="primary" onClick={() => { setErr({}); setEdit({ id: newId("QR"), title: "", keywords: "", text: "", active: true, autoSend: false, delayMin: 0 }); }}><Plus size={15} /> Add reply</Btn></div>}>
+      <p className="mb-3 text-xs text-muted">เมื่อลูกค้าพิมพ์ข้อความที่มีคีย์เวิร์ด ระบบจะแนะนำคำตอบ (สูงสุด 4 ข้อ) ใน Inbox ให้กดใส่ในช่องตอบ — ถ้าติ๊ก "ให้บอทส่งเอง" บอทจะส่งให้ลูกค้าเองทุกช่องทาง (Facebook, Instagram, LINE, WhatsApp, WeChat) เมื่อยังไม่มีใครตอบภายในเวลาที่ตั้ง — ข้อความบอทไม่นับเป็นการตอบของ SLA. ใส่ {"{name}"} แทนชื่อลูกค้า, ใส่ * ตัวเดียวในคีย์เวิร์ดเพื่อให้ตรงกับทุกข้อความ. ต้องตั้ง cron ยิง /api/notify/tick ทุก 1 นาที</p>
       <DataTable columns={cols} rows={data.quickReplies} rowKey={(q) => q.id} caption="Quick replies" />
       <Modal open={!!edit} onClose={() => setEdit(null)} title={isNew ? "Add quick reply" : "Edit quick reply"} footer={<><Btn onClick={() => setEdit(null)}>Cancel</Btn><Btn variant="primary" onClick={save}>Save</Btn></>}>
         {edit && <div className="space-y-3">
           <TextInput label="Title *" value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} error={err.title} />
           <TextInput label="Keywords * (คั่นด้วยจุลภาค)" placeholder="ราคา, กี่บาท, price" value={edit.keywords} onChange={(e) => setEdit({ ...edit, keywords: e.target.value })} error={err.keywords} />
           <TextArea label="Reply text *" rows={4} value={edit.text} onChange={(e) => setEdit({ ...edit, text: e.target.value })} error={err.text} />
-          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[#087a58]" checked={edit.active} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> Active</label></div>}
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[#087a58]" checked={edit.active} onChange={(e) => setEdit({ ...edit, active: e.target.checked })} /> Active</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" className="accent-[#087a58]" checked={edit.autoSend} onChange={(e) => setEdit({ ...edit, autoSend: e.target.checked })} /> ให้บอทส่งเอง (ไม่ใช่แค่แนะนำ)</label>
+          {edit.autoSend && <TextInput label="รอให้คนตอบก่อน (นาที) — 0 = ส่งทันที" type="number" min={0} max={1440} value={String(edit.delayMin)} onChange={(e) => setEdit({ ...edit, delayMin: Math.max(0, Math.min(1440, Math.round(Number(e.target.value)) || 0)) })} />}</div>}
       </Modal>
     </Card>
   );
 }
+
+/** Generic wording only — no prices or promises. Shown once as a button while the list is empty; auto-send is off until an Administrator ticks it. */
+const STARTER: Omit<QuickReply, "id" | "active">[] = [
+  { title: "รับเรื่องแล้ว (รอเซลล์)", keywords: "*", text: "สวัสดีค่ะคุณ {name} ได้รับข้อความแล้วนะคะ เจ้าหน้าที่จะรีบตอบกลับโดยเร็วที่สุดค่ะ", autoSend: false, delayMin: 1 },
+  { title: "สอบถามราคา", keywords: "ราคา,กี่บาท,เท่าไหร่,เท่าไร,price", text: "คุณ {name} สนใจบริการไหนเป็นพิเศษคะ เดี๋ยวเจ้าหน้าที่แจ้งราคาและรายละเอียดให้ค่ะ", autoSend: false, delayMin: 1 },
+  { title: "นัดหมาย/จองคิว", keywords: "นัด,จอง,คิว,ว่างไหม,วันไหน", text: "คุณ {name} สะดวกวันและเวลาไหนคะ เดี๋ยวเจ้าหน้าที่ช่วยเช็กคิวให้ค่ะ", autoSend: false, delayMin: 1 },
+  { title: "ขอเบอร์ติดต่อ", keywords: "เบอร์,โทร,ติดต่อ,line,ไลน์", text: "รบกวนคุณ {name} ฝากเบอร์โทรหรือ LINE ไว้ได้เลยนะคะ ทีมงานจะติดต่อกลับค่ะ", autoSend: false, delayMin: 2 },
+];
 
 function UsersTab({ canManage }: { canManage: boolean }) {
   const { data, saveUser, toast, confirm, user: me } = useStore();
