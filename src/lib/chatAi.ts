@@ -43,7 +43,7 @@ export async function rewrite(question: string, names: Parameters<typeof prompt>
     body: JSON.stringify({ systemInstruction: { parts: [{ text: prompt(names) }] }, contents: [{ role: "user", parts: [{ text: q }] }], generationConfig: { temperature: 0, maxOutputTokens: 120 } }),
     signal: AbortSignal.timeout(8000),
   });
-  if (!r.ok) return null;
+  if (!r.ok) { console.error(`[chat-ai] Gemini answered HTTP ${r.status} (401/403 = key, 404 = GEMINI_MODEL name, 429 = Google quota)`); return null; }
   const j = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
   const out = (j.candidates?.[0]?.content?.parts?.[0]?.text ?? "").trim().split("\n")[0].slice(0, 200);
   return !out || /^none\b/i.test(out) ? null : out;

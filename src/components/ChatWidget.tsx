@@ -25,8 +25,10 @@ export default function ChatWidget() {
     setMsgs((m) => [...m, { from: "me", text: q }, { from: "bot", text: "กำลังคิด…" }]);
     let reply = HELP;
     try {
-      const j = (await (await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q }) })).json()) as { text?: string | null };
+      const res = await fetch("/api/chat", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q }) });
+      const j = (await res.json()) as { text?: string | null; message?: string };
       if (j.text) reply = answer(j.text, data, ANCHOR, nowStamp().slice(0, 16));
+      else if (!res.ok && j.message) reply = `${j.message}\n\n${HELP}`; // say why the AI did not answer (quota, rate limit, not configured) instead of silently showing the menu
     } catch { /* no AI: show the examples */ }
     setMsgs((m) => [...m.slice(0, -1), { from: "bot", text: reply }]);
   };
