@@ -169,7 +169,7 @@ function RepliesTab({ canManage }: { canManage: boolean }) {
   ];
   return (
     <Card title="Quick replies" right={canManage && <div className="flex gap-2">{data.quickReplies.length === 0 && <Btn onClick={addStarter}>ชุดเริ่มต้น</Btn>}<Btn variant="primary" onClick={() => { setErr({}); setEdit({ id: newId("QR"), title: "", keywords: "", text: "", active: true, autoSend: false, delayMin: 0 }); }}><Plus size={15} /> Add reply</Btn></div>}>
-      <p className="mb-3 text-xs text-muted">เมื่อลูกค้าพิมพ์ข้อความที่มีคีย์เวิร์ด ระบบจะแนะนำคำตอบ (สูงสุด 4 ข้อ) ใน Inbox ให้กดใส่ในช่องตอบ — ถ้าติ๊ก "ให้บอทส่งเอง" บอทจะส่งให้ลูกค้าเองทุกช่องทาง (Facebook, Instagram, LINE, WhatsApp, WeChat) เมื่อยังไม่มีใครตอบภายในเวลาที่ตั้ง — ข้อความบอทไม่นับเป็นการตอบของ SLA. ใส่ {"{name}"} แทนชื่อลูกค้า, ใส่ * ตัวเดียวในคีย์เวิร์ดเพื่อให้ตรงกับทุกข้อความ. ต้องตั้ง cron ยิง /api/notify/tick ทุก 1 นาที</p>
+      <p className="mb-3 text-xs text-muted">เมื่อลูกค้าพิมพ์ข้อความที่มีคีย์เวิร์ด ระบบจะแนะนำคำตอบ (สูงสุด 4 ข้อ) ใน Inbox ให้กดใส่ในช่องตอบ — ถ้าติ๊ก &quot;ให้บอทส่งเอง&quot; บอทจะส่งให้ลูกค้าเองทุกช่องทาง (Facebook, Instagram, LINE, WhatsApp, WeChat) เมื่อยังไม่มีใครตอบภายในเวลาที่ตั้ง — ข้อความบอทไม่นับเป็นการตอบของ SLA. ใส่ {"{name}"} แทนชื่อลูกค้า, ใส่ * ตัวเดียวในคีย์เวิร์ดเพื่อให้ตรงกับทุกข้อความ. ต้องตั้ง cron ยิง /api/notify/tick ทุก 1 นาที</p>
       <DataTable columns={cols} rows={data.quickReplies} rowKey={(q) => q.id} caption="Quick replies" />
       <Modal open={!!edit} onClose={() => setEdit(null)} title={isNew ? "Add quick reply" : "Edit quick reply"} footer={<><Btn onClick={() => setEdit(null)}>Cancel</Btn><Btn variant="primary" onClick={save}>Save</Btn></>}>
         {edit && <div className="space-y-3">

@@ -1,7 +1,6 @@
 # BEQ
 
-Facebook Ads performance, chat-quality analytics, Inbox, Kanban lead board, data import, quality control and settings — one multi-page Next.js app.
-**Phase 1 (this build):** fully working front end on clearly labelled **Demo Data**. No Facebook account is accessed; nothing is sent to real customers.
+Facebook Ads performance, chat-quality analytics, Inbox, Kanban lead board, data import, quality control and settings — one multi-page Next.js app. It supports Demo Data for local exploration and can use configured PostgreSQL/Supabase or Google Sheets backends and connected messaging channels.
 
 ## Run it
 ```bash
@@ -9,14 +8,15 @@ npm install
 npm run dev            # http://localhost:3000   (redirects to /dashboard/ads)
 npm run build && npm start   # production check
 ```
-Node 20+ recommended. Copy `.env.example` to `.env.local` only when you start Phase 2 (not needed now).
+Node 20+ recommended. Copy `.env.example` to `.env.local` and configure only the integrations you intend to use.
 Try the import wizard with `public/sample-ads-export.csv` (also downloadable from the Upload page): it intentionally contains a duplicate row, a missing Ad ID, a bad date, a bad number and an inconsistent campaign name.
 
-**Roles:** set per person in the sheet's `users` tab. Sales Reps see only their leads; Agency users only their campaigns (no customer data); Viewer is read-only. Enforced on the server.
+**Roles:** managed user records define access. Sales Reps see only their leads; Agency users only their campaigns (no customer data); Viewer is read-only. Enforced on the server.
 
 ## Data sources
-- **Demo Data** (default, nothing to configure) — built-in generator, resets on refresh.
-- **Google Sheets** — set `GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`; the server route `/api/data` reads the tabs and maps them to the same `Dataset` the pages already use (`src/lib/sheetMapper.ts`; layout in `src/lib/sheetSchema.ts`). Reads and writes (service account must be an Editor). Template: `public/google-sheet-template.xlsx`. Full steps: `docs/DEPLOY.md`.
+- **PostgreSQL** — set `DATABASE_URL`; when configured, the server stores the same tab-shaped records in `sheet_rows` and tracks Gemini daily usage in Postgres.
+- **Google Sheets** — fallback when `DATABASE_URL` is unset; set `GOOGLE_SHEET_ID`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, and `GOOGLE_PRIVATE_KEY`. If no backend is configured, the app can use Demo Data. The `/api/data` route maps the tabs to the app's `Dataset` (`src/lib/sheetMapper.ts`; layout in `src/lib/sheetSchema.ts`). The service account needs Editor access. Template: `public/google-sheet-template.xlsx`; setup: `docs/DEPLOY.md`.
+- **Supabase Realtime** — optional Inbox change signal. Apply `supabase/migrations/202611300001_inbox_signal.sql`, then set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Only an opaque counter is published; without configuration the Inbox falls back to 30-second polling.
 
 ## Comfort & display (palette icon in the header)
 - **Theme:** Soft (default, low-glare), Light, Dark, Auto (follows the device). Colours are CSS tokens in `src/app/globals.css`; a tiny pre-paint script (`src/lib/prePaint.ts`) applies the saved choice before first paint so there is no flash.
@@ -25,7 +25,7 @@ Try the import wizard with `public/sample-ads-export.csv` (also downloadable fro
 
 ## Stack
 Next.js (App Router) · TypeScript · Tailwind CSS v4 · Recharts · @dnd-kit (Kanban) · Papaparse + SheetJS (CSV/XLSX in-browser) · Lucide.
-Deviations from the brief: shadcn/ui and TanStack Table are **not** used — a small in-house component kit (`src/components/ui.tsx`, including a sortable/searchable/paginated `DataTable`) keeps the demo dependency-light. Swapping in either later is straightforward because pages only depend on the `Column` interface.
+Deviations from the brief: shadcn/ui and TanStack Table are **not** used — a small in-house component kit (`src/components/ui.tsx`, including a sortable/searchable/paginated `DataTable`) keeps the app dependency-light. Swapping in either later is straightforward because pages only depend on the `Column` interface.
 
 ## Folder structure
 ```
@@ -43,7 +43,7 @@ src/
     useDash.ts, useLeadActions.ts
 public/sample-ads-export.csv
 ```
-Separation: **UI** (`app/`, `components/`) → **hooks/store** → **pure business logic** (`metrics`, `queries`, `transitions`, `importer`) → **data** (`seed.ts` now; repository/API later).
+Separation: **UI** (`app/`, `components/`) → **hooks/store** → **pure business logic** (`metrics`, `queries`, `transitions`, `importer`) → **data adapters** (Demo Data, Google Sheets or PostgreSQL via the server API).
 
 ## Pages
 | Page | What it does |
@@ -53,7 +53,7 @@ Separation: **UI** (`app/`, `components/`) → **hooks/store** → **pure busine
 | Sales Performance | Team KPIs, ranked salesperson table (score = conversion, quality, speed, follow-up, workload — never volume alone), comparison chart, rep drawer |
 | Trend | 8 interactive charts, Daily/Weekly/Monthly, previous-period comparison |
 | Dropped | Dropped-lead KPIs and table; view chat, reassign, recover into a pipeline stage |
-| Inbox | 3-column CRM inbox with **simulated** conversations, replies, internal notes, attachments, status/quality/assignee/follow-up |
+| Inbox | 3-column CRM inbox for connected channel conversations, replies, internal notes, attachments, status/quality/assignee/follow-up; Demo Data remains available for local exploration |
 | Board | 10-column Kanban, drag & drop, guarded transitions with confirmation + reason, status history |
 | Upload | 8-step CSV/XLSX import (page → type → file → preview → map → validate → confirm → summary), incremental vs replace, error report download, history, re-import |
 | Quality | Distribution and breakdown by campaign/ad/agency/rep, shared category definitions, conversation review with criteria, reviewer, timestamp, downgrade reason |
@@ -71,13 +71,14 @@ CTR = clicks ÷ impressions × 100 · CPC = spend ÷ clicks · CPM = spend ÷ im
 Filters (store) → `useDash` → `queries.ts` selects ads/performance/leads for the range and the equal-length previous range → `metrics.ts` aggregates → page renders. Lead actions go through `useLeadActions` (permission check → confirmation → store action → toast → history entry). Imports: file → `importer.validate` → confirm → `store.commitImport`, which only touches ad+date keys present in the file.
 
 ## Current data and integration limits
-- Data persists in Google Sheets; `SHEETS_LOCAL_JSON` is for local testing only. A move to another database is intentionally deferred.
-- Sign-in uses Google OAuth with a sheet-based allow-list and server-side role scoping. Demo mode is open when Google sign-in is not configured.
+- The app uses PostgreSQL when `DATABASE_URL` is set, Google Sheets otherwise, and `SHEETS_LOCAL_JSON` for local testing. Supabase Realtime is optional and publishes only an opaque Inbox invalidation signal; without its migration/config, the Inbox falls back to 30-second polling.
+- Sign-in uses the configured application accounts and server-side role scoping. Do not connect real customer data without authentication.
 - Inbox replies are simulated only in demo mode; connected channels send through their provider APIs. Creative thumbnails may be placeholders.
+- The chat helper answers known questions with deterministic keyword/report logic. Gemini is only an optional rewrite fallback, protected by a daily Postgres quota; it does not summarize conversation transcripts.
 - The Board shows up to 40 cards per column (search/filter to narrow); no virtualisation yet.
 
-## Facebook integration plan
-1. **Data storage:** keep Google Sheets as the current datastore and preserve the `RawTabs` boundary so a later database migration does not require changing the business logic.
+## Integration notes
+1. **Data storage:** preserve the `RawTabs` boundary across Google Sheets and PostgreSQL so business logic can use either backend.
 2. **Auth & RBAC:** maintain Google OAuth, the sheet allow-list and the server-enforced permission matrix together.
 3. **Ads data:** the existing CSV/XLSX import writes to `ad_performance`; Meta sync adds ad-level daily insights with attribution fields stored per row.
 4. **Facebook Messenger and Instagram Messaging:** connect Instagram Professional accounts through their linked Facebook Page using the existing Page authorization flow. Facebook Page webhook fields are subscribed through `/{page-id}/subscribed_apps`; subscribe the Meta App to the `Instagram` webhook object's `messages` field separately in the App Dashboard. Incoming Instagram leads are stored with channel `instagram` and Instagram-scoped IDs separate from Facebook PSIDs. The app needs `instagram_basic`, `instagram_manage_messages`, and `pages_manage_metadata`; Advanced Access/App Review and a published app are required for messages from customers without an app role. Respect Meta's messaging window when sending.

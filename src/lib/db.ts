@@ -1,7 +1,7 @@
 // SERVER ONLY. Postgres backend, used when DATABASE_URL is set (unset it to go back to Google Sheets).
 // One generic table holds every tab, so each tab keeps its exact columns and any extra column still works; `sheetMapper` is unchanged.
 // shortcut: no typed columns / foreign keys yet, add them per tab once the app runs on this table (plan phase 4).
-// For realtime in Supabase: alter publication supabase_realtime add table sheet_rows;
+// Inbox Realtime publishes only public.inbox_signal; never publish sheet_rows, which holds customer data and channel credentials.
 import { Pool } from "pg";
 import { norm, type Obj, type UpsertMode } from "./sheetOps";
 import { SHEET_TABS } from "./sheetSchema";
@@ -16,6 +16,7 @@ const SCHEMA = [
   "create table if not exists sheet_rows (tab text not null, key text, seq bigint generated always as identity primary key, data jsonb not null default '{}')",
   "create unique index if not exists sheet_rows_tab_key on sheet_rows (tab, key) where key is not null",
   "create index if not exists sheet_rows_tab_seq on sheet_rows (tab, seq)",
+  "create table if not exists gemini_daily_usage (usage_date date primary key, request_count integer not null default 0 check (request_count >= 0))",
   // Supabase publishes public tables through its REST API: with RLS on and no policy, the public anon key reads nothing (this table holds
   // channel tokens). The app connects as the database owner, which bypasses RLS.
   "alter table sheet_rows enable row level security",
@@ -82,6 +83,16 @@ export async function dbUpsert(tab: string, keyCols: string[], objs: Obj[], mode
   const r = await q(`insert into sheet_rows (tab, key, data) select $1, t.k, t.d::jsonb ${from} on conflict (tab, key) where key is not null ${conflict} returning (xmax = 0) as inserted`, args);
   const appended = r.rows.filter((x) => x.inserted).length;
   return { appended, updated: mode === "insert" ? 0 : r.rows.length - appended, skipped: skipped + (mode === "insert" ? keys.length - appended : 0) };
+}
+
+/** Atomically reserves one project-wide Gemini call for a UTC day. A false result means the cap is full. */
+export async function reserveGeminiDailyCall(day: string, limit: number): Promise<boolean> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || !Number.isInteger(limit) || limit < 1) return false;
+  const result = await (await db())(
+    "insert into gemini_daily_usage (usage_date, request_count) values ($1::date, 1) on conflict (usage_date) do update set request_count = gemini_daily_usage.request_count + 1 where gemini_daily_usage.request_count < $2 returning request_count",
+    [day, limit],
+  );
+  return result.rows.length === 1;
 }
 
 /** Rewrite a row and its key in place (legacy push credentials). */

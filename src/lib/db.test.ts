@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { beforeEach, test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
-import { dbImport, dbRead, dbRewrite, dbUpsert, useDb } from "./db";
+import { dbImport, dbRead, dbRewrite, dbUpsert, reserveGeminiDailyCall, useDb } from "./db";
 import { headersOnly } from "./sheetSample";
 import { mapSheets } from "./sheetMapper";
 
@@ -63,4 +63,12 @@ test("row level security is on, so Supabase's public API cannot read the table",
   await dbRead();
   const r = await pg.query("select relrowsecurity as on from pg_class where relname = 'sheet_rows'");
   assert.equal((r.rows[0] as { on: boolean }).on, true);
+});
+
+test("Gemini daily cap is atomic per UTC day and resets on the next day", async () => {
+  assert.equal(await reserveGeminiDailyCall("2026-11-30", 2), true);
+  assert.equal(await reserveGeminiDailyCall("2026-11-30", 2), true);
+  assert.equal(await reserveGeminiDailyCall("2026-11-30", 2), false);
+  assert.equal(await reserveGeminiDailyCall("2026-12-01", 2), true);
+  assert.equal(await reserveGeminiDailyCall("not-a-date", 2), false);
 });

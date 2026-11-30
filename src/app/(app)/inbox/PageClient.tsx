@@ -10,6 +10,7 @@ import ChannelFilter, { countByChannel } from "@/components/ChannelFilter";
 import { CHANNELS, ChatChannel, channelOf, Lead, LeadQuality, LeadStatus, QUALITIES, STATUSES } from "@/lib/types";
 import { ANCHOR } from "@/lib/dates";
 import { fillReply, suggestReplies } from "@/lib/replySuggest";
+import { getInboxRealtimeClient } from "@/lib/inboxRealtime";
 
 type F = "all" | "unread" | "mine" | "unassigned" | "follow";
 const FILTERS: { id: F; label: string }[] = [
@@ -17,17 +18,56 @@ const FILTERS: { id: F; label: string }[] = [
 ];
 
 export default function InboxPage() {
-  const { data, user, markRead, sendMessage, sendReply, patchLead, addNote, toast, filters, reloadData, source } = useStore();
+  const { data, user, markRead, sendMessage, sendReply, patchLead, addNote, toast, filters, reloadData, source, sourceMeta } = useStore();
   const act = useLeadActions();
   const [f, setF] = useState<F>("all");
-  // "Live": Meta's webhook writes new messages into the sheet within seconds; this re-reads the sheet while the tab is open and visible.
-  // 30 s keeps well inside Google Sheets' read quota (every viewer shares one service account).
   const [live, setLive] = useState(true);
+  const [realtimeStatus, setRealtimeStatus] = useState<"connected" | "fallback">("fallback");
+  const databaseBackend = sourceMeta?.backend === "database";
+  useEffect(() => {
+    if (!live || source !== "sheets" || !databaseBackend) return;
+    const client = getInboxRealtimeClient();
+    if (!client) return;
+
+    let active = true;
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+    const refresh = () => {
+      if (document.visibilityState !== "visible") return;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      // Coalesce bursts from the lead/message rows written by a single webhook delivery.
+      refreshTimer = setTimeout(() => { if (active) void reloadData(true); }, 250);
+    };
+    const channel = client.channel("inbox-signal-v1").on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "inbox_signal" },
+      refresh,
+    ).subscribe((status) => {
+      if (!active) return;
+      if (status === "SUBSCRIBED") {
+        setRealtimeStatus("connected");
+        refresh();
+      } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+        setRealtimeStatus("fallback");
+      }
+    });
+    const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      active = false;
+      if (refreshTimer) clearTimeout(refreshTimer);
+      document.removeEventListener("visibilitychange", onVisible);
+      void client.removeChannel(channel);
+    };
+  }, [live, source, databaseBackend, reloadData]);
+
   useEffect(() => {
     if (!live || source !== "sheets") return;
-    const id = setInterval(() => { if (document.visibilityState === "visible") void reloadData(true); }, 30_000);
-    return () => clearInterval(id);
-  }, [live, source, reloadData]);
+    if (databaseBackend && realtimeStatus === "connected") return;
+    const refresh = () => { if (document.visibilityState === "visible") void reloadData(true); };
+    const id = setInterval(refresh, 30_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", refresh); };
+  }, [live, source, databaseBackend, realtimeStatus, reloadData]);
   const [q, setQ] = useState("");
   const [ch, setCh] = useState<ChatChannel | "all">("all");
   const [sel, setSel] = useState<string | null>(null);
@@ -57,7 +97,7 @@ export default function InboxPage() {
   }, [visible, ch, f, q, user.id]);
 
   const lead = data.leads.find((l) => l.id === sel) ?? null;
-  const msgs = lead ? data.messages[lead.id] ?? [] : [];
+  const msgs = useMemo(() => lead ? data.messages[lead.id] ?? [] : [], [lead, data.messages]);
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [msgs.length, sel]);
 
   // Customer messages since our last reply (or the whole chat if we never replied) decide which suggestions show.
@@ -99,8 +139,8 @@ export default function InboxPage() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="text-xl font-semibold">Inbox</h1>
-        <Badge tone="green">From Google Sheet</Badge>
-        <button onClick={() => setLive((v) => !v)} aria-pressed={live} title="Re-read the sheet every 30 seconds while this tab is open" className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium", live ? "border-brand-2 bg-brand-faint text-brand" : "border-line text-muted")}><span className={cn("h-1.5 w-1.5 rounded-full", live ? "animate-pulse bg-brand" : "bg-gray-300")} />{live ? "Live · refreshes every 30 s" : "Live off"}</button>
+        <Badge tone="green">{databaseBackend ? "Database" : sourceMeta?.backend === "local-json" ? "Local test data" : "Google Sheets"}</Badge>
+        <button onClick={() => setLive((v) => !v)} aria-pressed={live} title={databaseBackend && realtimeStatus === "connected" ? "Supabase Realtime; polling resumes if the connection drops" : "Refresh from the connected data source every 30 seconds"} className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium", live ? "border-brand-2 bg-brand-faint text-brand" : "border-line text-muted")}><span className={cn("h-1.5 w-1.5 rounded-full", live && databaseBackend && realtimeStatus === "connected" ? "animate-pulse bg-brand" : live ? "bg-amber-500" : "bg-gray-300")} />{!live ? "Live off" : databaseBackend && realtimeStatus === "connected" ? "Realtime · Supabase" : "Polling · every 30 s"}</button>
         <span className="text-xs text-muted">ข้อความ Facebook, Instagram, LINE และ WhatsApp ใหม่เข้าผ่าน Webhook; ตอบจาก Inbox ได้จริง และบันทึกชื่อผู้ตอบเพื่อคำนวณ SLA (WhatsApp ต้องตอบภายใน 24 ชั่วโมง)</span>
       </div>
       <div className="grid h-[calc(100vh-170px)] min-h-[560px] overflow-hidden rounded-2xl border border-line bg-surface shadow-card grid-cols-[minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)_300px]">
