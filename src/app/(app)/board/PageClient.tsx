@@ -66,20 +66,20 @@ function DraggableCard({ lead, onOpen, enabled }: { lead: Lead; onOpen: () => vo
 
 const COLUMN_PAGE = 30;
 
-function Column({ status, leads, onOpen, enabled }: { status: LeadQuality; leads: Lead[]; onOpen: (id: string) => void; enabled: boolean }) {
+function Column({ status, leads, onOpen, enabled, hiddenOnPhone }: { status: LeadQuality; leads: Lead[]; onOpen: (id: string) => void; enabled: boolean; hiddenOnPhone: boolean }) {
   const { isOver, setNodeRef } = useDroppable({ id: status });
   const [shown, setShown] = useState(COLUMN_PAGE); // like the Facebook inbox: older chats appear as you scroll
   const overdue = leads.filter((l) => l.followUpDate && l.followUpDate < ANCHOR).length;
   const unassigned = leads.filter((l) => !l.repId).length;
   const more = leads.length > shown;
   return (
-    <section ref={setNodeRef} style={{ borderTopColor: STATUS_COLOR[status] }} className={cn("flex w-[288px] shrink-0 flex-col overflow-hidden rounded-2xl border border-t-[3px] shadow-card transition-colors", isOver ? "border-brand-2 bg-brand-faint" : "border-line bg-gray-50")} aria-label={statusTh(status)}>
+    <section ref={setNodeRef} style={{ borderTopColor: STATUS_COLOR[status] }} className={cn(hiddenOnPhone && "max-lg:hidden", "flex w-full flex-col overflow-hidden lg:w-[288px] lg:shrink-0 rounded-2xl border border-t-[3px] shadow-card transition-colors", isOver ? "border-brand-2 bg-brand-faint" : "border-line bg-gray-50")} aria-label={statusTh(status)}>
       <header className="border-b border-line bg-surface/70 px-3.5 py-3">
         <div className="flex items-center justify-between"><h3 className="flex min-w-0 items-center gap-1.5 text-sm font-semibold tracking-tight"><span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_COLOR[status] }} />{statusTh(status)}</h3><span className="rounded-full bg-surface px-2 py-0.5 text-xs font-semibold tabnum ring-1 ring-line">{leads.length}</span></div>
         <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted">{COLUMN_HELP[status]}</p>
         <p className="mt-1 text-[11px] text-muted">{overdue > 0 && <span className="mr-2 text-red-500">{overdue} เลยกำหนด</span>}{unassigned > 0 && <span>{unassigned} ยังไม่มีผู้ดูแล</span>}{overdue === 0 && unassigned === 0 && "เรียบร้อยดี"}</p>
       </header>
-      <div className="max-h-[calc(100vh-320px)] min-h-[120px] space-y-2.5 overflow-y-auto overflow-x-hidden p-2.5"
+      <div className="min-h-[120px] space-y-2.5 p-2.5 lg:max-h-[calc(100vh-320px)] lg:overflow-y-auto lg:overflow-x-hidden"
         onScroll={(e) => {
           if (!more) return;
           const el = e.currentTarget;
@@ -87,7 +87,7 @@ function Column({ status, leads, onOpen, enabled }: { status: LeadQuality; leads
         }}>
         {leads.length === 0 && <p className="py-6 text-center text-xs text-gray-400">วางแชทที่นี่</p>}
         {leads.slice(0, shown).map((l) => <DraggableCard key={l.id} lead={l} enabled={enabled} onOpen={() => onOpen(l.id)} />)}
-        {more && <p className="py-1 text-center text-xs text-muted">เลื่อนลงเพื่อดูอีก {leads.length - shown} รายการ</p>}
+        {more && <button type="button" onClick={() => setShown((n) => Math.min(n + COLUMN_PAGE, leads.length))} className="w-full py-1 text-center text-xs text-brand">แสดงเพิ่ม (เหลือ {leads.length - shown} รายการ)</button>}
       </div>
     </section>
   );
@@ -117,6 +117,7 @@ export default function Board() {
       && (!needle || `${l.name} ${l.id} ${l.adId ?? ""}`.toLowerCase().includes(needle)));
   }, [scoped, q, rep, ch, stage]);
 
+  const [phoneTab, setPhoneTab] = useState<LeadQuality>(BOARD_COLUMNS[0]);
   const grouped = useMemo(() => {
     const m = Object.fromEntries(BOARD_COLUMNS.map((s) => [s, [] as Lead[]])) as Record<LeadQuality, Lead[]>;
     for (const l of leads) m[columnOf(l)].push(l);
@@ -177,8 +178,12 @@ export default function Board() {
       <p className="text-xs text-muted">การ์ดเรียงตามข้อความล่าสุดเหมือน Facebook Inbox และเลื่อนลงในคอลัมน์เพื่อโหลดรายการเก่าเพิ่ม · ลากการ์ดด้วยไอคอนจับ (⋮⋮) ไปวางในกล่องที่ต้องการ หรือเปิดการ์ดแล้วเปลี่ยนสถานะจากเมนู การย้ายที่มีความเสี่ยงจะขอให้ยืนยันก่อน และทุกการย้ายถูกบันทึกลง Google Sheet {!canEdit && "· บทบาทของคุณดูได้อย่างเดียว"}</p>
       {data.leads.length === 0 && <p className="rounded-xl border border-dashed border-line bg-surface px-4 py-6 text-center text-sm text-muted">ยังไม่มีแชทในระบบ — ไปที่หน้า <b>Upload</b> เพื่อนำเข้าข้อมูลแชท/ลูกค้าจากเพจ Facebook</p>}
       <DndContext sensors={sensors} onDragStart={onStart} onDragEnd={onEnd} onDragCancel={() => setActive(null)}>
-        <div className="flex gap-3 overflow-x-auto pb-3">
-          {BOARD_COLUMNS.map((s) => <Column key={s} status={s} leads={grouped[s]} onOpen={setOpenId} enabled={canEdit} />)}
+        {/* Phones: one status at a time (tabs) so nothing scrolls inside anything else; lg+: the full board. */}
+        <div className="flex flex-wrap gap-1.5 lg:hidden" role="tablist" aria-label="สถานะ">
+          {BOARD_COLUMNS.map((s) => <button key={s} role="tab" aria-selected={s === phoneTab} onClick={() => setPhoneTab(s)} className={cn("rounded-full border px-3 py-1.5 text-xs font-medium transition", s === phoneTab ? "border-brand bg-brand text-white" : "border-line bg-surface text-muted")}>{statusTh(s)} <span className="tabnum">{grouped[s].length}</span></button>)}
+        </div>
+        <div className="lg:flex lg:gap-3 lg:overflow-x-auto lg:pb-3">
+          {BOARD_COLUMNS.map((s) => <Column key={s} status={s} leads={grouped[s]} onOpen={setOpenId} enabled={canEdit} hiddenOnPhone={s !== phoneTab} />)}
         </div>
         <DragOverlay>{active ? <div className="w-[256px]"><Card lead={active} dragging /></div> : null}</DragOverlay>
       </DndContext>
